@@ -8,7 +8,9 @@ function addToCart(product){
 }
 
 export default function Producto(props) {
-  const { image, name, price, description, category } = props
+  const { image, name, price, description, category, stock } = props
+  // stock undefined = dato no disponible (no se bloquea la compra); 0 = agotado.
+  const agotado = stock !== undefined && stock !== null && Number(stock) <= 0
   return (
     <div className="producto">
         <a href="/resena">
@@ -22,7 +24,14 @@ export default function Producto(props) {
         <p className="precio">${price}</p>
         <p className="categoria">Categoría<br/>{category}</p>
         <p className="descripcion">{description}</p>
-        <button type="button" className="agregar" onClick={()=>addToCart(props)}>Agregar al carro</button>
+        {stock !== undefined && stock !== null && (
+          <p className={agotado ? 'stock agotado' : 'stock'}>
+            {agotado ? 'Agotado' : `${stock} disponibles`}
+          </p>
+        )}
+        <button type="button" className="agregar" onClick={()=>addToCart(props)} disabled={agotado}>
+          {agotado ? 'Sin stock' : 'Agregar al carro'}
+        </button>
     </div>
   )
 }

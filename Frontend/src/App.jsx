@@ -16,6 +16,7 @@ import Blog from './components/pages/Blog';
 import Resena from './components/pages/Resena';
 import DashboardAdmin from './components/pages/DashboardAdmin';
 import DashboardSupervisor from './components/pages/DashboardSupervisor';
+import MisPedidos from './components/pages/MisPedidos';
 
 function App() {
   return (
@@ -35,6 +36,7 @@ function App() {
           {/* Rutas que requieren sesión de Azure AD */}
           <Route path="/perfil" element={<ProtectedRoute><PerfilPage /></ProtectedRoute>} />
           <Route path="/carrito" element={<ProtectedRoute><CarritoPage /></ProtectedRoute>} />
+          <Route path="/mis-pedidos" element={<ProtectedRoute><MisPedidos /></ProtectedRoute>} />
 
           {/* Ruta que requiere el rol ADMIN */}
           <Route

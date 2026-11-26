@@ -1,8 +1,17 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { supervisorApi } from '../../api/supervisorApi';
+import ResumenVentas from '../organisms/ResumenVentas';
+import GestionPedidos from '../organisms/GestionPedidos';
+
+const PESTANAS = [
+  { id: 'roles', texto: 'Roles y usuarios' },
+  { id: 'ventas', texto: 'Ventas' },
+  { id: 'pedidos', texto: 'Pedidos' },
+];
 
 // El acceso a esta página lo controla <ProtectedRoute roles={['SUPERVISOR']}> en App.jsx.
 export default function DashboardSupervisor() {
+  const [pestana, setPestana] = useState('roles');
   const [roles, setRoles] = useState([]);
   const [asignaciones, setAsignaciones] = useState([]);
   const [cargando, setCargando] = useState(true);
@@ -84,6 +93,32 @@ export default function DashboardSupervisor() {
   return (
     <div className="dashboard supervisor">
       <h2>Panel de Supervisor</h2>
+
+      <div className="pestanas" role="tablist" aria-label="Secciones del panel">
+        {PESTANAS.map((p) => (
+          <button
+            key={p.id}
+            type="button"
+            role="tab"
+            aria-selected={pestana === p.id}
+            className={pestana === p.id ? 'pestana activa' : 'pestana'}
+            onClick={() => setPestana(p.id)}
+          >
+            {p.texto}
+          </button>
+        ))}
+      </div>
+
+      {pestana === 'ventas' && <ResumenVentas />}
+      {pestana === 'pedidos' && (
+        <>
+          <p className="texto-suave">Vista de solo lectura: el estado de los pedidos lo cambia el administrador.</p>
+          <GestionPedidos soloLectura />
+        </>
+      )}
+
+      {pestana === 'roles' && (
+      <>
 
       {mensaje && (
         <p role="status" className={`sup-mensaje ${mensaje.tipo}`}>
@@ -181,6 +216,8 @@ export default function DashboardSupervisor() {
         Los cambios se aplican en Azure al instante, pero el usuario debe cerrar sesión y volver a entrar
         para que su nuevo rol aparezca en el token.
       </p>
+      </>
+      )}
     </div>
   );
 }

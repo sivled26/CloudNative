@@ -32,6 +32,8 @@ export default function Catalogo() {
               description={p.descripcion}
               category={p.categoria}
               price={formatearPrecio(p.precio)}
+              precio={p.precio}
+              stock={p.stock}
             />
           ))}
         </div>

@@ -31,4 +31,9 @@ public class Productos {
 
     @Column(name = "imagen_url", length = 500)
     private String imagenUrl;
+
+    /** Unidades disponibles. Se descuenta al confirmar un pedido y se repone si se cancela. */
+    @Builder.Default
+    @Column(nullable = false, columnDefinition = "INT NOT NULL DEFAULT 0")
+    private Integer stock = 0;
 }

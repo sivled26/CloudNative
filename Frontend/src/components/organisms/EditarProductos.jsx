@@ -7,6 +7,7 @@ export default function EditarProductos({ producto, onClose, onSuccess }) {
     descripcion: '',
     categoria: '',
     precio: '',
+    stock: '',
     imagenUrl: '',
   });
 
@@ -17,6 +18,7 @@ export default function EditarProductos({ producto, onClose, onSuccess }) {
         descripcion: producto.descripcion ?? '',
         categoria: producto.categoria ?? '',
         precio: producto.precio ?? '',
+        stock: producto.stock ?? 0,
         imagenUrl: producto.imagenUrl ?? '',
       });
     }
@@ -29,7 +31,7 @@ export default function EditarProductos({ producto, onClose, onSuccess }) {
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
-      await productosApi.actualizar(producto.id, { ...form, precio: Number(form.precio) });
+      await productosApi.actualizar(producto.id, { ...form, precio: Number(form.precio), stock: Number(form.stock) });
       alert('Producto actualizado correctamente');
       onSuccess();
       onClose();
@@ -50,6 +52,7 @@ export default function EditarProductos({ producto, onClose, onSuccess }) {
           <textarea name="descripcion" value={form.descripcion} onChange={handleChange} placeholder="Descripción" required />
           <input type="text" name="categoria" value={form.categoria} onChange={handleChange} placeholder="Categoría" required />
           <input type="number" name="precio" value={form.precio} onChange={handleChange} placeholder="Precio" min="0" required />
+          <input type="number" name="stock" value={form.stock} onChange={handleChange} placeholder="Stock (unidades)" min="0" required />
           <input type="text" name="imagenUrl" value={form.imagenUrl} onChange={handleChange} placeholder="Imagen URL" required />
           <button type="submit" className="btn btn-editar">Guardar cambios</button>
           <button type="button" className="btn btn-eliminar" onClick={onClose}>Cancelar</button>

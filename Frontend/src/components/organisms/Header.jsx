@@ -22,6 +22,7 @@ export default function Header() {
 
       <div id="extra">
         <Link to="/carrito">Carro 🛒</Link>
+        {isAuthenticated && <Link to="/mis-pedidos">Mis pedidos</Link>}
 
         {isAuthenticated && isAdmin && <Link to="/admin">Admin</Link>}
         {isAuthenticated && isSupervisor && <Link to="/supervisor">Supervisor</Link>}

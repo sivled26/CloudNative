@@ -22,6 +22,9 @@ export default function ListaProductos({ onEdit, onDelete }) {
           <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
             <img src={p.imagenUrl} alt={p.nombre} className="product-img" />
             <span>{p.nombre} - ${formatearPrecio(p.precio)}</span>
+            <span className={(p.stock ?? 0) <= 5 ? 'estado-chip estado-cancelado' : 'estado-chip estado-entregado'}>
+              {(p.stock ?? 0) === 0 ? 'Agotado' : `Stock: ${p.stock}`}
+            </span>
           </div>
           <div className="actions">
             <button type="button" className="btn btn-editar" onClick={() => onEdit(p)}>Editar</button>

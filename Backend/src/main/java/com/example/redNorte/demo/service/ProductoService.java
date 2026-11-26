@@ -27,6 +27,9 @@ public class ProductoService {
                         existente.setCategoria(productos.getCategoria());
                         existente.setPrecio(productos.getPrecio());
                         existente.setImagenUrl(productos.getImagenUrl());
+                        if (productos.getStock() != null) {
+                            existente.setStock(productos.getStock());
+                        }
                         return productosRepository.save(existente);
     }
 

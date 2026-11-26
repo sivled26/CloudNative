@@ -12,11 +12,22 @@ export function getCurrentAccount() {
 export async function initMsal() {
   await msalInstance.initialize();
 
+  // Al volver del login de Microsoft, la URL trae la respuesta (#code=...).
+  // Se procesa ANTES de montar React para que el router no la borre.
+  try {
+    const respuesta = await msalInstance.handleRedirectPromise();
+    if (respuesta?.account) {
+      msalInstance.setActiveAccount(respuesta.account);
+    }
+  } catch (err) {
+    console.error('Error al procesar el retorno del login de Microsoft:', err);
+  }
+
   if (!msalInstance.getActiveAccount() && msalInstance.getAllAccounts().length > 0) {
     msalInstance.setActiveAccount(msalInstance.getAllAccounts()[0]);
   }
 
-  // Al volver del login de Microsoft, se marca la cuenta como activa.
+  // Cada vez que se obtiene un token nuevo, se marca la cuenta como activa.
   msalInstance.addEventCallback((event) => {
     if (
       (event.eventType === EventType.LOGIN_SUCCESS ||

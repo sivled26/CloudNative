@@ -26,15 +26,19 @@ public final class RolesPermisos {
                 "Ver catálogo de productos",
                 "Crear productos",
                 "Editar productos",
-                "Eliminar productos",
+                "Eliminar productos y controlar stock",
+                "Ver todos los pedidos y cambiar su estado",
+                "Ver ventas y productos más vendidos",
                 "Usar carrito y perfil"));
         PERMISOS.put(CLIENTE, List.of(
                 "Ver catálogo de productos",
-                "Usar carrito y perfil"));
+                "Comprar desde el carrito",
+                "Seguir el estado de sus pedidos"));
         PERMISOS.put(SUPERVISOR, List.of(
                 "Ver usuarios de la aplicación",
                 "Asignar roles ADMIN y CLIENTE",
-                "Quitar roles ADMIN y CLIENTE"));
+                "Quitar roles ADMIN y CLIENTE",
+                "Ver pedidos y métricas de ventas (solo lectura)"));
     }
 
     private RolesPermisos() {

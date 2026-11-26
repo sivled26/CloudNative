@@ -64,6 +64,11 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/productos/**").hasRole(RolesPermisos.ADMIN)
                         .requestMatchers(HttpMethod.PUT, "/api/productos/**").hasRole(RolesPermisos.ADMIN)
                         .requestMatchers(HttpMethod.DELETE, "/api/productos/**").hasRole(RolesPermisos.ADMIN)
+                        // Pedidos: ver todos y las métricas, ADMIN o SUPERVISOR; cambiar el estado, solo ADMIN.
+                        // Comprar y ver los propios (POST /api/pedidos, GET /mios, GET /{id}): cualquier usuario con sesión.
+                        .requestMatchers(HttpMethod.GET, "/api/pedidos", "/api/pedidos/resumen")
+                                .hasAnyRole(RolesPermisos.ADMIN, RolesPermisos.SUPERVISOR)
+                        .requestMatchers(HttpMethod.PATCH, "/api/pedidos/*/estado").hasRole(RolesPermisos.ADMIN)
                         .anyRequest().authenticated()
                 )
                 .oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> jwt.jwtAuthenticationConverter(rolesDeAzure())));
@@ -89,8 +94,7 @@ public class SecurityConfig {
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
         configuration.setAllowedOrigins(List.of("http://localhost:5173"));
-        configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
-        configuration.setAllowedHeaders(List.of("*"));
+        configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));        configuration.setAllowedHeaders(List.of("*"));
         configuration.setAllowCredentials(true);
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
