@@ -1,0 +1,15 @@
+services:
+  ms-kafka-admin:
+    build: ./ms-kafka-admin
+    container_name: ms-kafka-admin
+    depends_on:
+      kafka1: {condition: service_healthy}
+      kafka2: {condition: service_healthy}
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: kafka1:29092,kafka2:29092
+      SECURITY_ENABLED: ${KAFKA_ADMIN_SECURITY_ENABLED:-true}
+      ENTRA_ISSUER: ${ENTRA_ISSUER}
+      ENTRA_AUDIENCE: ${ENTRA_AUDIENCE}
+    ports: ["127.0.0.1:8084:8084"]
+    networks: [mq]
+    restart: unless-stopped

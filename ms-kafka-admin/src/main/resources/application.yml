@@ -1,0 +1,21 @@
+spring:
+  application:
+    name: ms-kafka-admin
+
+server:
+  port: ${SERVER_PORT:8084}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+app:
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+  # Seguridad: JWT de Microsoft Entra ID, solo rol "Admin".
+  security:
+    enabled: ${SECURITY_ENABLED:true}
+    issuer: ${ENTRA_ISSUER:}
+    audience: ${ENTRA_AUDIENCE:}
