@@ -1,0 +1,148 @@
+openapi: "3.0.1"
+info:
+  title: "cloudnative-api"
+  version: "2026-11-29 08:28:30UTC"
+servers:
+- url: "https://x146iy1u91.execute-api.us-east-1.amazonaws.com/{basePath}"
+  variables:
+    basePath:
+      default: ""
+paths:
+  /api/{proxy+}:
+    get:
+      responses:
+        default:
+          description: "Default response for GET /api/{proxy+}"
+      security:
+      - entra: []
+      x-amazon-apigateway-integration:
+        payloadFormatVersion: "1.0"
+        type: "http_proxy"
+        httpMethod: "ANY"
+        uri: "http://34.201.188.48:8080/api/{proxy}"
+        connectionType: "INTERNET"
+    put:
+      responses:
+        default:
+          description: "Default response for PUT /api/{proxy+}"
+      security:
+      - entra: []
+      x-amazon-apigateway-integration:
+        payloadFormatVersion: "1.0"
+        type: "http_proxy"
+        httpMethod: "ANY"
+        uri: "http://34.201.188.48:8080/api/{proxy}"
+        connectionType: "INTERNET"
+    post:
+      responses:
+        default:
+          description: "Default response for POST /api/{proxy+}"
+      security:
+      - entra: []
+      x-amazon-apigateway-integration:
+        payloadFormatVersion: "1.0"
+        type: "http_proxy"
+        httpMethod: "ANY"
+        uri: "http://34.201.188.48:8080/api/{proxy}"
+        connectionType: "INTERNET"
+    delete:
+      responses:
+        default:
+          description: "Default response for DELETE /api/{proxy+}"
+      security:
+      - entra: []
+      x-amazon-apigateway-integration:
+        payloadFormatVersion: "1.0"
+        type: "http_proxy"
+        httpMethod: "ANY"
+        uri: "http://34.201.188.48:8080/api/{proxy}"
+        connectionType: "INTERNET"
+    patch:
+      responses:
+        default:
+          description: "Default response for PATCH /api/{proxy+}"
+      security:
+      - entra: []
+      x-amazon-apigateway-integration:
+        payloadFormatVersion: "1.0"
+        type: "http_proxy"
+        httpMethod: "ANY"
+        uri: "http://34.201.188.48:8080/api/{proxy}"
+        connectionType: "INTERNET"
+    parameters:
+    - name: "proxy+"
+      in: "path"
+      description: "Generated path parameter for proxy+"
+      required: true
+      schema:
+        type: "string"
+  /api/productos:
+    get:
+      responses:
+        default:
+          description: "Default response for GET /api/productos"
+      x-amazon-apigateway-integration:
+        payloadFormatVersion: "1.0"
+        type: "http_proxy"
+        httpMethod: "ANY"
+        uri: "http://34.201.188.48:8080/api/productos"
+        connectionType: "INTERNET"
+    post:
+      responses:
+        default:
+          description: "Default response for POST /api/productos"
+      security:
+      - entra: []
+      x-amazon-apigateway-integration:
+        payloadFormatVersion: "1.0"
+        type: "http_proxy"
+        httpMethod: "ANY"
+        uri: "http://34.201.188.48:8080/api/productos"
+        connectionType: "INTERNET"
+  /api/productos/{proxy+}:
+    get:
+      responses:
+        default:
+          description: "Default response for GET /api/productos/{proxy+}"
+      x-amazon-apigateway-integration:
+        payloadFormatVersion: "1.0"
+        type: "http_proxy"
+        httpMethod: "ANY"
+        uri: "http://34.201.188.48:8080/api/productos/{proxy}"
+        connectionType: "INTERNET"
+    parameters:
+    - name: "proxy+"
+      in: "path"
+      description: "Generated path parameter for proxy+"
+      required: true
+      schema:
+        type: "string"
+components:
+  securitySchemes:
+    entra:
+      type: "oauth2"
+      flows: {}
+      x-amazon-apigateway-authorizer:
+        identitySource: "$request.header.Authorization"
+        jwtConfiguration:
+          audience:
+          - "90a79ba8-d9c2-403c-868a-bb2ad06c5b85"
+          - "api://90a79ba8-d9c2-403c-868a-bb2ad06c5b85"
+          issuer: "https://login.microsoftonline.com/a08a76b3-9088-491e-a89d-b08ee3f42e46/v2.0"
+        type: "jwt"
+x-amazon-apigateway-cors:
+  allowMethods:
+  - "DELETE"
+  - "GET"
+  - "OPTIONS"
+  - "PATCH"
+  - "POST"
+  - "PUT"
+  allowHeaders:
+  - "authorization"
+  - "content-type"
+  maxAge: -42
+  allowCredentials: false
+  allowOrigins:
+  - "http://localhost:5173"
+x-amazon-apigateway-importexport-version: "1.0"
