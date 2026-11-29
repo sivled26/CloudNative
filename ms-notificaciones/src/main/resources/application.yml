@@ -1,6 +1,12 @@
 spring:
   application:
     name: ms-notificaciones
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer:
+      auto-offset-reset: earliest
+    listener:
+      ack-mode: record
   rabbitmq:
     addresses: ${RABBIT_ADDRESSES:localhost:5672}
     username: ${RABBIT_USER:admin}

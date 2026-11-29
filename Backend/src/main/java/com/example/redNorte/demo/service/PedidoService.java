@@ -10,6 +10,7 @@ import com.example.redNorte.demo.dto.PedidoDtos.ProductoVendidoDto;
 import com.example.redNorte.demo.dto.PedidoDtos.ResumenDto;
 import com.example.redNorte.demo.dto.PedidoDtos.StockBajoDto;
 import com.example.redNorte.demo.messaging.EventoPublisher;
+import com.example.redNorte.demo.messaging.KafkaEventoPublisher;
 import com.example.redNorte.demo.model.EstadoPedido;
 import com.example.redNorte.demo.model.Pedido;
 import com.example.redNorte.demo.model.PedidoEvento;
@@ -50,6 +51,7 @@ public class PedidoService {
     private final PedidoRepository pedidoRepository;
     private final ProductosRepository productosRepository;
     private final EventoPublisher eventoPublisher;
+    private final KafkaEventoPublisher kafkaPublisher;
 
     // ---------- Cliente ----------
 
@@ -74,6 +76,7 @@ public class PedidoService {
                         "No hay stock suficiente de " + producto.getNombre() + " (quedan " + stock + ")");
             }
             producto.setStock(stock - cantidad);
+            kafkaPublisher.publicarInventario(producto);
             pedido.getItems().add(new PedidoItem(producto.getId(), producto.getNombre(), producto.getPrecio(), cantidad));
             total += producto.getPrecio() * cantidad;
         }
@@ -90,6 +93,7 @@ public class PedidoService {
         pedido.getHistorial().add(new PedidoEvento(EstadoPedido.CONFIRMADO,
                 "Recibimos tu pedido y el pago fue confirmado", "Bodega Level Up Gamer"));
         pedidoRepository.save(pedido);
+        kafkaPublisher.publicarPedido(pedido);
 
         // Mensajería asíncrona: el ticket y la notificación se procesan en ms-notificaciones.
         eventoPublisher.publicarTicket("Pedido #" + pedido.getId() + " de " + email + " por $" + total);
@@ -144,6 +148,7 @@ public class PedidoService {
         pedido.setUbicacionActual(ubicacion);
         pedido.getHistorial().add(new PedidoEvento(nuevo, descripcion, ubicacion));
         pedidoRepository.save(pedido);
+        kafkaPublisher.publicarPedido(pedido);
 
         eventoPublisher.publicarNotificacion("Pedido #" + id + " de " + pedido.getClienteEmail()
                 + ": " + nuevo.getDescripcion() + " (" + ubicacion + ")");
@@ -202,8 +207,10 @@ public class PedidoService {
 
     private void reponerStock(Pedido pedido) {
         for (PedidoItem i : pedido.getItems()) {
-            productosRepository.findById(i.getProductoId()).ifPresent(p ->
-                    p.setStock((p.getStock() == null ? 0 : p.getStock()) + i.getCantidad()));
+            productosRepository.findById(i.getProductoId()).ifPresent(p -> {
+                p.setStock((p.getStock() == null ? 0 : p.getStock()) + i.getCantidad());
+                kafkaPublisher.publicarInventario(p);
+            });
         }
     }
 

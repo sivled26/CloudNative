@@ -1,0 +1,12 @@
+# Conecta las apps a Kafka. Se usa junto a los compose de rabbit, apps y kafka.
+services:
+  ms-productos:
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: kafka1:29092,kafka2:29092
+    depends_on:
+      kafka-init: {condition: service_completed_successfully}
+  ms-notificaciones:
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: kafka1:29092,kafka2:29092
+    depends_on:
+      kafka-init: {condition: service_completed_successfully}

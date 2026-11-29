@@ -1,5 +1,6 @@
 package com.example.redNorte.demo.service;
 
+import com.example.redNorte.demo.messaging.KafkaEventoPublisher;
 import com.example.redNorte.demo.model.Productos;
 import com.example.redNorte.demo.repository.PacientesRepository;
 import com.example.redNorte.demo.repository.ProductosRepository;
@@ -15,9 +16,12 @@ import java.util.NoSuchElementException;
 @RequiredArgsConstructor
 public class ProductoService {
     private final ProductosRepository productosRepository;
+    private final KafkaEventoPublisher kafkaPublisher;
 
     public Productos agregarProducto(Productos productos){
-       return productosRepository.save(productos);
+       Productos creado = productosRepository.save(productos);
+       kafkaPublisher.publicarInventario(creado);
+       return creado;
     }
     public Productos actualizarProducto(Long id, Productos productos){
         Productos existente = productosRepository.findById(id)
@@ -30,7 +34,9 @@ public class ProductoService {
                         if (productos.getStock() != null) {
                             existente.setStock(productos.getStock());
                         }
-                        return productosRepository.save(existente);
+                        Productos actualizado = productosRepository.save(existente);
+                        kafkaPublisher.publicarInventario(actualizado);
+                        return actualizado;
     }
 
     public void eliminarProducto(Long id){
@@ -38,6 +44,7 @@ public class ProductoService {
             throw new NoSuchElementException("Producto no encontrado con ID" + id);
         }
         productosRepository.deleteById(id);
+        kafkaPublisher.publicarProductoEliminado(id);
     }
     @Transactional(readOnly = true)
     public Productos obtenerPorId(Long id) {
