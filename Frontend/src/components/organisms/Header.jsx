@@ -5,6 +5,10 @@ import { useAuth } from '../../auth/useAuth';
 export default function Header() {
   const { isAuthenticated, isAdmin, isSupervisor, name, login, logout } = useAuth();
 
+  // Texto del rol que se muestra bajo el nombre
+  const rolTexto =
+    [isAdmin && 'Admin', isSupervisor && 'Supervisor'].filter(Boolean).join(' · ') || 'Cliente';
+
   return (
     <header>
       <div id="logo">
@@ -18,25 +22,33 @@ export default function Header() {
         <Link to="/catalogo">Catalogo</Link>
         <Link to="/aboutus">Nosotros</Link>
         <Link to="/blog">Blog</Link>
+        <Link to="/carrito">Carro 🛒</Link>
       </nav>
 
       <div id="extra">
-        <Link to="/carrito">Carro 🛒</Link>
-        {isAuthenticated && <Link to="/mis-pedidos">Mis pedidos</Link>}
+        <div className="extra-centro">
+          {isAuthenticated && <Link to="/mis-pedidos">Mis pedidos</Link>}
+          {isAuthenticated && isAdmin && <Link to="/admin">Admin</Link>}
+          {isAuthenticated && isSupervisor && <Link to="/supervisor">Supervisor</Link>}
+          {isAuthenticated && (
+            <Link to="/perfil" className="usuario">
+              <span>{name || 'Mi perfil'}</span>
+              <small>{rolTexto}</small>
+            </Link>
+          )}
+        </div>
 
-        {isAuthenticated && isAdmin && <Link to="/admin">Admin</Link>}
-        {isAuthenticated && isSupervisor && <Link to="/supervisor">Supervisor</Link>}
-        {isAuthenticated && <Link to="/perfil">{name || 'Mi perfil'}</Link>}
-
-        {isAuthenticated ? (
-          <button type="button" onClick={logout} className="logout-btn">
-            Cerrar Sesión
-          </button>
-        ) : (
-          <button type="button" onClick={login} className="logout-btn">
-            Iniciar Sesión
-          </button>
-        )}
+        <div className="extra-derecha">
+          {isAuthenticated ? (
+            <button type="button" onClick={logout} className="logout-btn">
+              Cerrar Sesión
+            </button>
+          ) : (
+            <button type="button" onClick={login} className="logout-btn">
+              Iniciar Sesión
+            </button>
+          )}
+        </div>
       </div>
     </header>
   );
