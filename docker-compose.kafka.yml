@@ -58,10 +58,10 @@ services:
     entrypoint: ["/bin/bash", "-c"]
     command:
       - |
-        kafka-topics --bootstrap-server kafka1:29092 --create --if-not-exists --topic pedidos.eventos --partitions 3 --replication-factor 2 --config retention.ms=604800000 --config cleanup.policy=delete
-        kafka-topics --bootstrap-server kafka1:29092 --create --if-not-exists --topic inventario.eventos --partitions 2 --replication-factor 2 --config cleanup.policy=compact
-        kafka-topics --bootstrap-server kafka1:29092 --create --if-not-exists --topic pedidos.eventos.DLT --partitions 3 --replication-factor 2
-        kafka-topics --bootstrap-server kafka1:29092 --create --if-not-exists --topic inventario.eventos.DLT --partitions 2 --replication-factor 2
+        kafka-topics --bootstrap-server kafka1:29092 --create --if-not-exists --topic pedidos.eventos --partitions 3 --replication-factor 2 --config retention.ms=604800000 --config cleanup.policy=delete --config min.insync.replicas=1
+        kafka-topics --bootstrap-server kafka1:29092 --create --if-not-exists --topic inventario.eventos --partitions 2 --replication-factor 2 --config cleanup.policy=compact --config min.insync.replicas=1 --config min.cleanable.dirty.ratio=0.1 --config segment.ms=3600000
+        kafka-topics --bootstrap-server kafka1:29092 --create --if-not-exists --topic pedidos.eventos.DLT --partitions 3 --replication-factor 2 --config retention.ms=1209600000
+        kafka-topics --bootstrap-server kafka1:29092 --create --if-not-exists --topic inventario.eventos.DLT --partitions 2 --replication-factor 2 --config retention.ms=1209600000
         kafka-topics --bootstrap-server kafka1:29092 --list
     networks: [mq]
 networks:
