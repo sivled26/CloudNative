@@ -3,10 +3,29 @@ spring:
     name: ms-notificaciones
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    client-id: ms-notificaciones
     consumer:
-      auto-offset-reset: earliest
+      # el group-id lo define cada @KafkaListener (ver EventosKafkaConsumer)
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      auto-offset-reset: earliest      # un grupo nuevo lee desde el inicio
+      enable-auto-commit: false        # el offset lo confirma Spring despues de procesar
+      max-poll-records: 100
+      isolation-level: read-committed
+      properties:
+        session.timeout.ms: 15000
+        heartbeat.interval.ms: 5000
+        max.poll.interval.ms: 300000
+        # reparto de particiones sin detener a todo el grupo cuando entra/sale un consumidor
+        partition.assignment.strategy: org.apache.kafka.clients.consumer.CooperativeStickyAssignor
+    producer:
+      # usado por DeadLetterPublishingRecoverer para escribir en las DLT
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      acks: all
     listener:
-      ack-mode: record
+      ack-mode: record                 # confirma offset por cada mensaje procesado
+      missing-topics-fatal: false
   rabbitmq:
     addresses: ${RABBIT_ADDRESSES:localhost:5672}
     username: ${RABBIT_USER:admin}
@@ -41,3 +60,11 @@ rabbit:
     notificaciones: notificacion.enviar
     tickets: ticket.generar
     documentos: documento.*
+
+app:
+  kafka:
+    topics:
+      pedidos: pedidos.eventos
+      inventario: inventario.eventos
+  inventario:
+    umbral-stock-bajo: 5

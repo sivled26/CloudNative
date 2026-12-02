@@ -1,5 +1,6 @@
 package com.example.redNorte.kafkaadmin.controller;
 
+import com.example.redNorte.kafkaadmin.dto.ConfiguracionRequest;
 import com.example.redNorte.kafkaadmin.dto.ParticionesRequest;
 import com.example.redNorte.kafkaadmin.dto.TopicoRequest;
 import com.example.redNorte.kafkaadmin.dto.TopicoResponse;
@@ -17,6 +18,15 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
+/**
+ * GET    /topics                     lista los topicos
+ * GET    /topics/{name}              particiones, lider, replicas, ISR y configuracion
+ * POST   /topics                     crea un topico con particiones, replicas, retention y cleanup policy
+ * PUT    /topics/{name}/config       modifica configuraciones (retention.ms, cleanup.policy, ...)
+ * PUT    /topics/{name}/partitions   aumenta particiones
+ * DELETE /topics/{name}              elimina el topico
+ * GET    /brokers                    brokers del cluster
+ */
 @RestController
 public class TopicoController {
 
@@ -40,6 +50,12 @@ public class TopicoController {
     public ResponseEntity<Void> crear(@Valid @RequestBody TopicoRequest request) {
         service.crear(request);
         return ResponseEntity.status(HttpStatus.CREATED).build();
+    }
+
+    @PutMapping("/topics/{name}/config")
+    public TopicoResponse configuracion(@PathVariable("name") String name,
+                                        @RequestBody ConfiguracionRequest request) {
+        return service.modificarConfiguracion(name, request);
     }
 
     @PutMapping("/topics/{name}/partitions")

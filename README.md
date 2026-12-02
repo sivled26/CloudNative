@@ -3,7 +3,7 @@ Level Up Gamer es una aplicación web compuesta por un frontend desarrollado con
 
 El inicio de sesión se realiza con Azure AD (Microsoft Entra ID) usando la librería MSAL. Cuando el usuario inicia sesión, el frontend obtiene un token y lo envía en cada petición al backend, el cual valida el token antes de responder.
 
-Este proyecto corresponde a la Evaluación Parcial N°1 de Desarrollo Cloud Native I. La pauta indicaba el sistema Pedidos360 con Angular, pero el profesor nos autorizó trabajar con nuestro sistema Level Up Gamer y usar React para el frontend.
+Este proyecto corresponde a Desarrollo Cloud Native I (comenzó en la Evaluación Parcial N°1 y en la N°5 se agregó Kafka). La pauta indicaba el sistema Pedidos360 con Angular, pero el profesor nos autorizó trabajar con nuestro sistema Level Up Gamer y usar React para el frontend.
 
 ## Requisitos
 Node.js (versión 20 o superior).
@@ -170,6 +170,92 @@ Validaciones: los nombres son obligatorios y solo pueden contener letras, númer
 Ejemplo en Windows:
 
 curl -X POST http://localhost:8181/api/rabbit/queues -H "Content-Type: application/json" -d "{\"nombre\":\"notificaciones\"}"
+
+## Kafka (Evaluación Parcial N°5)
+
+Kafka complementa a RabbitMQ sin reemplazarlo: RabbitMQ sigue con las tareas puntuales (notificaciones, tickets, documentos con DLQ) y Kafka guarda el **flujo de eventos** de pedidos e inventario, que varios consumidores pueden leer de forma independiente y volver a leer.
+
+### Levantar la arquitectura
+
+```bash
+# 1. Clúster Kafka (Zookeeper + 2 brokers) y creación de tópicos (kafka-init)
+docker compose -f docker-compose.kafka.yml up -d
+
+# 2. Kafka-UI en http://localhost:8090
+docker compose -f docker-compose.kafka.yml -f docker-compose.kafka-ui.yml up -d
+
+# 3. Microservicio administrador de Kafka en http://localhost:8084
+docker compose -f docker-compose.kafka.yml -f docker-compose.kafka-admin.yml up -d
+
+# 4. Todo junto: RabbitMQ + apps + Kafka
+docker compose -f docker-compose.rabbit.yml -f docker-compose.apps.yml \
+  -f docker-compose.kafka.yml -f docker-compose.kafka-ui.yml \
+  -f docker-compose.kafka-admin.yml -f docker-compose.kafka-apps.yml up -d --build
+```
+
+### Tópicos
+
+| Tópico | Particiones | Réplicas | Configuración | Por qué |
+|---|---|---|---|---|
+| `pedidos.eventos` | 3 | 2 | `cleanup.policy=delete`, `retention.ms=7 días`, `min.insync.replicas=1` | Historial de cambios de estado. La clave es el `pedidoId`, así los eventos de un pedido llegan en orden a la misma partición. |
+| `inventario.eventos` | 2 | 2 | `cleanup.policy=compact`, `min.cleanable.dirty.ratio=0.1`, `segment.ms=1 h` | Estado actual del stock. Con compactación queda el último valor por `productoId`; al borrar un producto se envía un *tombstone* (valor nulo). |
+| `pedidos.eventos.DLT` / `inventario.eventos.DLT` | 3 / 2 | 2 | `retention.ms=14 días` | Mensajes que no se pudieron procesar. Misma cantidad de particiones que el tópico original. |
+
+Los dos brokers permiten réplica 2: si uno se cae el otro sigue atendiendo.
+
+### Productor (ms-productos / Backend)
+
+`KafkaEventoPublisher` publica `PedidoKafkaEvento` e `InventarioKafkaEvento` (records en `dto/KafkaEventos.java`) **después** de que la transacción de la base de datos se confirma, y un error de Kafka no rompe la operación del usuario. Configuración en `application.properties`: `acks=all`, idempotencia, reintentos, `linger.ms` y compresión `lz4`.
+
+### Consumidores y consumer groups (ms-notificaciones)
+
+`EventosKafkaConsumer` solo recibe, convierte y valida el mensaje; la lógica de negocio está en `PedidoEventoService` e `InventarioService`.
+
+| Consumer group | Tópico | Hilos | Rol |
+|---|---|---|---|
+| `notificaciones-pedidos` | `pedidos.eventos` | 3 | Avisa al cliente. 3 hilos = 3 particiones: reparten la carga. |
+| `auditoria-pedidos` | `pedidos.eventos` | 1 | Grupo separado: recibe **todos** los eventos otra vez, sin competir con notificaciones. |
+| `inventario-alertas` | `inventario.eventos` | 2 | Detecta stock bajo. |
+| `dlt-monitor` | `*.DLT` | 1 | Registra en el log lo que llegó a las DLT y la causa. |
+
+Si se levanta otra instancia de ms-notificaciones, Kafka reparte las particiones entre ellas (estrategia `CooperativeStickyAssignor`).
+
+### Manejo de errores
+
+`KafkaErrorConfig` aplica a todos los listeners: 3 reintentos con espera exponencial (1 s, 2 s, 4 s) para errores transitorios. JSON mal formado o eventos sin campos obligatorios (`EventoInvalidoException`) no se reintentan. Al fallar, el mensaje se envía a `<tópico>.DLT` con la causa en los headers y el consumidor sigue con el siguiente.
+
+### Microservicio administrador de Kafka (ms-kafka-admin, puerto 8084)
+
+Requiere un JWT de Entra ID con rol `Admin` (para probar sin token: `KAFKA_ADMIN_SECURITY_ENABLED=false`).
+
+| Método | Ruta | Acción |
+|---|---|---|
+| GET | `/topics` | Lista tópicos |
+| GET | `/topics/{nombre}` | Particiones, líder, réplicas, ISR y configuración |
+| POST | `/topics` | Crea un tópico |
+| PUT | `/topics/{nombre}/config` | Modifica la configuración |
+| PUT | `/topics/{nombre}/partitions` | Aumenta particiones |
+| DELETE | `/topics/{nombre}` | Elimina un tópico |
+| GET | `/brokers` | Brokers del clúster |
+| GET | `/groups` | Lista consumer groups |
+| GET | `/groups/{id}` | Miembros, particiones asignadas, offsets y lag |
+| POST | `/groups/{id}/reset-offsets` | Mueve offsets a `earliest`/`latest` (grupo sin consumidores activos) |
+| DELETE | `/groups/{id}` | Elimina un grupo vacío |
+
+Ejemplos:
+
+```bash
+curl -X POST localhost:8084/topics -H "Content-Type: application/json" \
+  -d '{"nombre":"pagos.eventos","particiones":3,"replicas":2,"retentionMs":86400000,"cleanupPolicy":"delete"}'
+
+curl -X PUT localhost:8084/topics/pagos.eventos/config -H "Content-Type: application/json" \
+  -d '{"establecer":{"retention.ms":"172800000"},"restablecer":["min.insync.replicas"]}'
+
+curl localhost:8084/groups/notificaciones-pedidos
+
+curl -X POST localhost:8084/groups/auditoria-pedidos/reset-offsets -H "Content-Type: application/json" \
+  -d '{"topico":"pedidos.eventos","posicion":"earliest"}'
+```
 
 ## Posibles errores
 Si al volver de Microsoft no queda la sesión iniciada, revisar que en la aplicación Cloud esté configurado el scope access_as_user en la opción Exponer una API.

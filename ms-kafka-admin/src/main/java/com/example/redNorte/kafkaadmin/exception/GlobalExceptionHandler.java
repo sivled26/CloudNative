@@ -1,7 +1,12 @@
 package com.example.redNorte.kafkaadmin.exception;
 
 import org.apache.kafka.common.KafkaException;
+import org.apache.kafka.common.errors.GroupIdNotFoundException;
+import org.apache.kafka.common.errors.GroupNotEmptyException;
+import org.apache.kafka.common.errors.InvalidConfigurationException;
 import org.apache.kafka.common.errors.InvalidPartitionsException;
+import org.apache.kafka.common.errors.InvalidReplicationFactorException;
+import org.apache.kafka.common.errors.PolicyViolationException;
 import org.apache.kafka.common.errors.TopicExistsException;
 import org.apache.kafka.common.errors.UnknownTopicOrPartitionException;
 import org.springframework.http.HttpStatus;
@@ -45,6 +50,22 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(InvalidPartitionsException.class)
     public ResponseEntity<Map<String, Object>> particiones(InvalidPartitionsException ex) {
         return respuesta(HttpStatus.BAD_REQUEST, ex.getMessage());
+    }
+
+    @ExceptionHandler({InvalidConfigurationException.class, InvalidReplicationFactorException.class,
+            PolicyViolationException.class, IllegalArgumentException.class})
+    public ResponseEntity<Map<String, Object>> invalido(RuntimeException ex) {
+        return respuesta(HttpStatus.BAD_REQUEST, ex.getMessage());
+    }
+
+    @ExceptionHandler({GroupIdNotFoundException.class, RecursoNoEncontradoException.class})
+    public ResponseEntity<Map<String, Object>> grupoNoExiste(RuntimeException ex) {
+        return respuesta(HttpStatus.NOT_FOUND, ex.getMessage());
+    }
+
+    @ExceptionHandler({GroupNotEmptyException.class, IllegalStateException.class})
+    public ResponseEntity<Map<String, Object>> conflicto(RuntimeException ex) {
+        return respuesta(HttpStatus.CONFLICT, ex.getMessage());
     }
 
     @ExceptionHandler(KafkaException.class)
