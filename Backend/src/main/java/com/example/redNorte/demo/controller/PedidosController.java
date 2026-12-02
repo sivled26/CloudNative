@@ -5,6 +5,7 @@ import com.example.redNorte.demo.dto.PedidoDtos.CambiarEstadoRequest;
 import com.example.redNorte.demo.dto.PedidoDtos.CrearPedidoRequest;
 import com.example.redNorte.demo.dto.PedidoDtos.PedidoDto;
 import com.example.redNorte.demo.dto.PedidoDtos.ResumenDto;
+import com.example.redNorte.demo.service.PedidoPublisher;
 import com.example.redNorte.demo.service.PedidoService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -40,6 +41,8 @@ import java.util.Map;
 public class PedidosController {
 
     private final PedidoService pedidoService;
+    private final PedidoPublisher pedidoPublisher;
+
 
     @PostMapping
     public ResponseEntity<PedidoDto> crear(@Valid @RequestBody CrearPedidoRequest request,
