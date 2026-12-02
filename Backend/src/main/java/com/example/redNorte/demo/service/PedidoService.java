@@ -1,5 +1,7 @@
 package com.example.redNorte.demo.service;
 
+import com.example.redNorte.demo.dto.PedidoDtos.PedidoCreadoDto;
+import com.example.redNorte.demo.messaging.EnrutadorMensajeria;
 import com.example.redNorte.demo.dto.PedidoDtos.CambiarEstadoRequest;
 import com.example.redNorte.demo.dto.PedidoDtos.CrearPedidoRequest;
 import com.example.redNorte.demo.dto.PedidoDtos.EventoDto;
@@ -52,12 +54,13 @@ public class PedidoService {
     private final ProductosRepository productosRepository;
     private final EventoPublisher eventoPublisher;
     private final KafkaEventoPublisher kafkaPublisher;
+    private final EnrutadorMensajeria enrutador;
 
     // ---------- Cliente ----------
 
     /** Crea el pedido: valida stock, lo descuenta, calcula el total con los precios de la BD. */
     @Transactional
-    public PedidoDto crear(String clienteId, String nombre, String email, CrearPedidoRequest req) {
+    public PedidoCreadoDto crear(String clienteId, String nombre, String email, CrearPedidoRequest req) {
         Map<Long, Integer> cantidades = new LinkedHashMap<>();
         for (ItemRequest item : req.items()) {
             cantidades.merge(item.productoId(), item.cantidad(), Integer::sum);
@@ -92,13 +95,19 @@ public class PedidoService {
         pedido.setFechaEstimadaEntrega(LocalDate.now(ZONA).plusDays(DIAS_ENTREGA));
         pedido.getHistorial().add(new PedidoEvento(EstadoPedido.CONFIRMADO,
                 "Recibimos tu pedido y el pago fue confirmado", "Bodega Level Up Gamer"));
-        pedidoRepository.save(pedido);
-        kafkaPublisher.publicarPedido(pedido);
+                pedidoRepository.save(pedido);
 
-        // Mensajería asíncrona: el ticket y la notificación se procesan en ms-notificaciones.
-        eventoPublisher.publicarTicket("Pedido #" + pedido.getId() + " de " + email + " por $" + total);
-        eventoPublisher.publicarNotificacion("Pedido #" + pedido.getId() + " confirmado para " + email);
-        return aDto(pedido);
+        // Mensajería asíncrona: según la carga, el pedido sale por RabbitMQ o por Kafka.
+        String canal = enrutador.elegirCanal();
+        if (EnrutadorMensajeria.KAFKA.equals(canal)) {
+            // Alta carga: evento al tópico pedidos.eventos (lo consume ms-notificaciones)
+            kafkaPublisher.publicarPedido(pedido);
+        } else {
+            // Carga normal: ticket y notificación por RabbitMQ (colas q.tickets y q.notificaciones)
+            eventoPublisher.publicarTicket("Pedido #" + pedido.getId() + " de " + email + " por $" + total);
+            eventoPublisher.publicarNotificacion("Pedido #" + pedido.getId() + " confirmado para " + email);
+        }
+        return new PedidoCreadoDto(aDto(pedido), canal);
     }
 
     @Transactional(readOnly = true)

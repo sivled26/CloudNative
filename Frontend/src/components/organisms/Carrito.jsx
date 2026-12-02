@@ -36,6 +36,10 @@ export default function Carrito() {
   const [direccion, setDireccion] = useState('');
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState('');
+  // Modo prueba de carga: no vacía el carro al comprar, para comprar muchas veces seguidas
+  const [mantenerCarro, setMantenerCarro] = useState(false);
+  // Último pedido creado y por qué broker salió (RABBITMQ o KAFKA)
+  const [ultimoPedido, setUltimoPedido] = useState(null);
 
   const lineas = useMemo(() => agrupar(productos), [productos]);
   const totalEstimado = lineas.reduce((suma, l) => suma + (Number(l.precio) || 0) * l.cantidad, 0);
@@ -70,9 +74,15 @@ export default function Carrito() {
     setEnviando(true);
     try {
       const items = lineas.map((l) => ({ productoId: Number(l.code), cantidad: l.cantidad }));
-      const pedido = await pedidosApi.crear(items, direccion.trim());
-      vaciar();
-      navigate('/mis-pedidos', { state: { recienCreado: pedido.id } });
+      // El backend responde { pedido, canal }: canal dice si salió por RabbitMQ o Kafka
+      const { pedido, canal } = await pedidosApi.crear(items, direccion.trim());
+      if (mantenerCarro) {
+        // Se queda en el carro para volver a comprar al tiro
+        setUltimoPedido({ id: pedido.id, canal });
+      } else {
+        vaciar();
+        navigate('/mis-pedidos', { state: { recienCreado: pedido.id, canal } });
+      }
     } catch (err) {
       setError(err.userMessage || 'No se pudo confirmar la compra.');
     } finally {
@@ -123,6 +133,20 @@ export default function Carrito() {
               placeholder="Calle, número, comuna"
               required
             />
+            <label className="check-carga">
+              <input
+                type="checkbox"
+                checked={mantenerCarro}
+                onChange={(e) => setMantenerCarro(e.target.checked)}
+              />
+              Mantener el carro después de comprar (prueba de carga)
+            </label>
+            {ultimoPedido && (
+              <p className="aviso-ok" role="status">
+                Pedido #{ultimoPedido.id} enviado por{' '}
+                <strong>{ultimoPedido.canal === 'KAFKA' ? 'Kafka' : 'RabbitMQ'}</strong>
+              </p>
+            )}  
             {error && <p className="input-error" role="alert">{error}</p>}
             <button type="submit" disabled={enviando}>
               {enviando ? 'Confirmando...' : 'Comprar'}

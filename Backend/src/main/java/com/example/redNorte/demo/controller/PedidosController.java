@@ -1,5 +1,6 @@
 package com.example.redNorte.demo.controller;
 
+import com.example.redNorte.demo.dto.PedidoDtos.PedidoCreadoDto;
 import com.example.redNorte.demo.config.RolesPermisos;
 import com.example.redNorte.demo.dto.PedidoDtos.CambiarEstadoRequest;
 import com.example.redNorte.demo.dto.PedidoDtos.CrearPedidoRequest;
@@ -42,10 +43,10 @@ public class PedidosController {
     private final PedidoService pedidoService;
 
 
-    @PostMapping
-    public ResponseEntity<PedidoDto> crear(@Valid @RequestBody CrearPedidoRequest request,
-                                           @AuthenticationPrincipal Jwt jwt) {
-        PedidoDto creado = pedidoService.crear(clienteId(jwt), nombre(jwt), email(jwt), request);
+        @PostMapping
+    public ResponseEntity<PedidoCreadoDto> crear(@Valid @RequestBody CrearPedidoRequest request,
+                                                 @AuthenticationPrincipal Jwt jwt) {
+        PedidoCreadoDto creado = pedidoService.crear(clienteId(jwt), nombre(jwt), email(jwt), request);
         return ResponseEntity.status(HttpStatus.CREATED).body(creado);
     }
 

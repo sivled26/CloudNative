@@ -1575,3 +1575,14 @@ header {
   text-transform: uppercase;
   letter-spacing: 0.1em;
 }
+/* Casilla "mantener el carro" (prueba de carga) */
+.check-carga {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+.check-carga input {
+  width: auto;
+}

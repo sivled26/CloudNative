@@ -85,4 +85,6 @@ public final class PedidoDtos {
 
     private PedidoDtos() {
     }
+    /** Respuesta al crear un pedido: el pedido y por qué broker se envió. */
+    public record PedidoCreadoDto(PedidoDto pedido, String canal) {}
 }

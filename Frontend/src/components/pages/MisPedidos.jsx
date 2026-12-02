@@ -10,6 +10,7 @@ const INTERVALO_MS = 15000;
 export default function MisPedidos() {
   const location = useLocation();
   const recienCreado = location.state?.recienCreado;
+  const canal = location.state?.canal;
   const [pedidos, setPedidos] = useState([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState('');
@@ -48,8 +49,9 @@ export default function MisPedidos() {
 
       {recienCreado && (
         <p className="aviso-ok" role="status">
-          ¡Compra confirmada! Tu pedido #{recienCreado} ya está registrado: aquí puedes seguir cada paso del envío.
-        </p>
+          ¡Compra confirmada! Tu pedido #{recienCreado} ya está registrado
+          {canal && <> (enviado por <strong>{canal === 'KAFKA' ? 'Kafka' : 'RabbitMQ'}</strong>)</>}
+          : aquí puedes seguir cada paso del envío.        </p>
       )}
       {error && <p className="input-error" role="alert">{error}</p>}
       {cargando && <p>Cargando tus pedidos...</p>}
