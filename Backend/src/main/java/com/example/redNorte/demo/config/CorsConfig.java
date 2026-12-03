@@ -13,7 +13,7 @@ public class CorsConfig {
             @Override
             public void addCorsMappings(CorsRegistry registry) {
                 registry.addMapping("/api/**")
-                        .allowedOrigins("http://localhost:5173", "https://tu-frontend-en-produccion.com")
+                        .allowedOrigins(System.getenv().getOrDefault("FRONTEND_URL", "http://localhost:5173").split(","))
                         .allowedMethods("GET", "POST", "PUT", "PATCH", "DELETE")
                         .allowedHeaders("*");
             }
